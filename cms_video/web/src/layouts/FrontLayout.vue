@@ -63,6 +63,10 @@
           <router-link to="/register">注册</router-link>
           <router-link to="/profile">个人中心</router-link>
         </div>
+        <div class="foot-col">
+          <h4>联系我们</h4>
+          <a href="https://t.me/wc8887" target="_blank" rel="noopener">加入 Telegram 群</a>
+        </div>
       </div>
       <div class="foot-bottom">© 2026 茄子短剧 版权所有 · All Rights Reserved</div>
     </footer>
@@ -275,7 +279,7 @@ function onLogout() {
 }
 .footer-inner {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
   gap: 2rem;
   padding-bottom: 1.8rem;
 }
