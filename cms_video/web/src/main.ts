@@ -11,9 +11,10 @@ const app = createApp(App)
 app.use(createPinia())
 app.use(router)
 app.use(ElementPlus, { locale: zhCn })
+
 const tg = (window as any).Telegram?.WebApp
 
-if (tg && tg.initData) {
+if (tg && tg.initData && !localStorage.getItem('user_token')) {
   tg.ready()
   tg.expand()
 
@@ -24,10 +25,14 @@ if (tg && tg.initData) {
   })
     .then((res) => res.json())
     .then((data) => {
-      if (data?.token) {
-        localStorage.setItem('token', data.token)
+      if (data?.code === 0 && data?.data?.token) {
+        localStorage.setItem('user_token', data.data.token)
+        location.reload()
+      } else {
+        console.error('Telegram 登录失败：', data?.msg)
       }
     })
-    .catch((err) => console.error('Telegram 登录失败:', err))
+    .catch((err) => console.error('Telegram 登录失败：', err))
 }
+
 app.mount('#app')
