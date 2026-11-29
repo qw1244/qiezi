@@ -547,6 +547,18 @@ onUnmounted(() => {
   aspect-ratio: 33 / 10;
   object-fit: cover;
   object-position: center;
+  animation: adFlash 2.2s ease-in-out infinite;
+}
+
+@keyframes adFlash {
+  0%, 100% {
+    filter: brightness(1);
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45), 0 0 0 rgba(255, 210, 31, 0);
+  }
+  50% {
+    filter: brightness(1.18);
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45), 0 0 36px rgba(255, 210, 31, 0.6);
+  }
 }
 
 /* 轮播图 */
