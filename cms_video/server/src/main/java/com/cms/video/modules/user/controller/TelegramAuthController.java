@@ -33,7 +33,7 @@ public class TelegramAuthController {
     }
 
     @PostMapping("/telegram")
-    public ResponseEntity> login(@RequestBody TelegramLoginRequest request) {
+    public ResponseEntity<?> login(@RequestBody TelegramLoginRequest request) {
         String initData = request != null ? request.getInitData() : null;
         if (initData == null || initData.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Missing initData"));
