@@ -12,6 +12,7 @@ import com.cms.video.modules.user.dto.AvatarSaveReq;
 import com.cms.video.modules.user.dto.LoginReq;
 import com.cms.video.modules.user.dto.PwdReq;
 import com.cms.video.modules.user.dto.RegisterReq;
+import com.cms.video.modules.user.dto.TelegramLoginReq;
 import com.cms.video.modules.user.entity.User;
 import com.cms.video.modules.user.mapper.UserMapper;
 import com.cms.video.modules.user.service.UserService;
@@ -20,6 +21,8 @@ import com.cms.video.modules.user.vo.UserVo;
 import com.cms.video.security.JwtUtil;
 import com.cms.video.security.LoginGuard;
 import com.cms.video.security.TokenStore;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
@@ -29,8 +32,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
@@ -43,6 +54,10 @@ public class UserServiceImpl implements UserService {
     private static final String LOGIN_SCOPE = "user";
     private static final int LOGIN_FAIL_LIMIT = 8;
     private static final Duration LOGIN_FAIL_WINDOW = Duration.ofMinutes(5);
+
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    /** initData 签名有效期（秒）：超过就要求重新打开 Mini App */
+    private static final long TG_AUTH_MAX_AGE_SECONDS = 3600L;
 
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
@@ -143,6 +158,45 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
+    public LoginVo telegramLogin(TelegramLoginReq req) {
+        String botToken = cmsProps.getTelegram().getBotToken();
+        if (!StringUtils.hasText(botToken)) {
+            throw new BizException("Telegram 登录未配置，请联系管理员");
+        }
+        TgUser tgUser = verifyInitData(req.getInitData(), botToken.trim());
+        User user = userMapper.selectOne(new LambdaQueryWrapper<User>()
+                .eq(User::getTelegramId, tgUser.id()));
+        if (user == null) {
+            user = new User();
+            user.setTelegramId(tgUser.id());
+            user.setUsername("tg_" + tgUser.id());
+            // 这个账号不走密码登录：随机密码，永远不告诉用户
+            user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
+            String nick = (tgUser.firstName() + " " + tgUser.lastName()).trim();
+            user.setNickname(StringUtils.hasText(nick) ? nick : "TG用户");
+            String avatar = tgUser.photoUrl();
+            user.setAvatar(StringUtils.hasText(avatar) && avatar.startsWith("https://") && avatar.length() <= 512 ? avatar : "");
+            user.setStatus(1);
+            try {
+                userMapper.insert(user);
+            } catch (DuplicateKeyException e) {
+                // 并发重复创建：按 telegram_id 再查一次
+                user = userMapper.selectOne(new LambdaQueryWrapper<User>()
+                        .eq(User::getTelegramId, tgUser.id()));
+                if (user == null) {
+                    throw new BizException("Telegram 登录失败，请重试");
+                }
+            }
+        }
+        if (user.getStatus() != null && user.getStatus() == 0) {
+            throw new BizException("账号已禁用");
+        }
+        tokenStore.removeUser(user.getId());
+        return buildLogin(user);
+    }
+
+    @Override
     public void logout(Long userId) {
         tokenStore.removeUser(userId);
     }
@@ -217,6 +271,107 @@ public class UserServiceImpl implements UserService {
             host = host.substring(0, host.length() - 1);
         }
         return avatar.startsWith(host + "/");
+    }
+
+    /** Telegram initData 里解析出的用户信息 */
+    private record TgUser(long id, String firstName, String lastName, String photoUrl) {
+    }
+
+    /**
+     * 校验 Telegram initData 签名（官方算法）：
+     * secret = HMAC_SHA256(key="WebAppData", msg=botToken)，
+     * 再对 data_check_string（除 hash 外的键值对按 key 排序，用 \n 连接）算一次 HMAC_SHA256。
+     */
+    private TgUser verifyInitData(String initData, String botToken) {
+        if (!StringUtils.hasText(initData)) {
+            throw new BizException("缺少 Telegram 登录数据");
+        }
+        Map<String, String> params = new TreeMap<>();
+        try {
+            for (String pair : initData.split("&")) {
+                int i = pair.indexOf('=');
+                if (i < 0) {
+                    continue;
+                }
+                String k = URLDecoder.decode(pair.substring(0, i), StandardCharsets.UTF_8);
+                String v = URLDecoder.decode(pair.substring(i + 1), StandardCharsets.UTF_8);
+                params.put(k, v);
+            }
+        } catch (IllegalArgumentException e) {
+            throw new BizException("Telegram 登录数据无效");
+        }
+        String hash = params.remove("hash");
+        if (!StringUtils.hasText(hash)) {
+            throw new BizException("Telegram 登录数据无效");
+        }
+        String authDate = params.get("auth_date");
+        if (authDate != null) {
+            try {
+                long seconds = System.currentTimeMillis() / 1000L - Long.parseLong(authDate);
+                if (seconds < 0 || seconds > TG_AUTH_MAX_AGE_SECONDS) {
+                    throw new BizException("登录已过期，请重新打开");
+                }
+            } catch (NumberFormatException e) {
+                throw new BizException("Telegram 登录数据无效");
+            }
+        }
+        StringBuilder check = new StringBuilder();
+        for (Map.Entry<String, String> e : params.entrySet()) {
+            if (check.length() > 0) {
+                check.append('\n');
+            }
+            check.append(e.getKey()).append('=').append(e.getValue());
+        }
+        byte[] secret = hmacSha256("WebAppData".getBytes(StandardCharsets.UTF_8),
+                botToken.getBytes(StandardCharsets.UTF_8));
+        String computed = toHex(hmacSha256(secret, check.toString().getBytes(StandardCharsets.UTF_8)));
+        if (!MessageDigest.isEqual(computed.getBytes(StandardCharsets.UTF_8),
+                hash.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8))) {
+            throw new BizException("Telegram 登录校验失败");
+        }
+        String userJson = params.get("user");
+        if (!StringUtils.hasText(userJson)) {
+            throw new BizException("Telegram 登录数据无效");
+        }
+        try {
+            JsonNode node = OBJECT_MAPPER.readTree(userJson);
+            if (!node.hasNonNull("id")) {
+                throw new BizException("Telegram 登录数据无效");
+            }
+            return new TgUser(
+                    node.get("id").asLong(),
+                    textOrEmpty(node, "first_name"),
+                    textOrEmpty(node, "last_name"),
+                    textOrEmpty(node, "photo_url"));
+        } catch (BizException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BizException("Telegram 登录数据无效");
+        }
+    }
+
+    private static String textOrEmpty(JsonNode node, String field) {
+        JsonNode v = node.get(field);
+        return v != null && v.isTextual() ? v.asText() : "";
+    }
+
+    private static byte[] hmacSha256(byte[] key, byte[] data) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(key, "HmacSHA256"));
+            return mac.doFinal(data);
+        } catch (Exception e) {
+            throw new BizException("Telegram 登录校验失败");
+        }
+    }
+
+    private static String toHex(byte[] bytes) {
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) {
+            sb.append(Character.forDigit((b >> 4) & 0xF, 16));
+            sb.append(Character.forDigit(b & 0xF, 16));
+        }
+        return sb.toString();
     }
 
     private LoginVo buildLogin(User user) {

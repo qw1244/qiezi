@@ -11,6 +11,13 @@ public class CmsProps {
 
     private Jwt jwt = new Jwt();
     private Upload upload = new Upload();
+    private Telegram telegram = new Telegram();
+
+    @Data
+    public static class Telegram {
+        /** Telegram 机器人 Token：不要写进仓库，用服务器环境变量 TG_BOT_TOKEN 传入 */
+        private String botToken;
+    }
 
     @Data
     public static class Jwt {

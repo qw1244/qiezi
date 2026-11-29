@@ -31,6 +31,7 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/user/login",
                         "/api/user/register",
                         "/api/admin/login",
+                        "/api/auth/telegram",
                         "/api/open/**"
                 );
     }

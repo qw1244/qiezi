@@ -48,3 +48,6 @@ cms:
   upload:
     queue-key: cms:up:queue
     worker-threads: 2
+  telegram:
+    # Telegram 机器人 Token：从服务器环境变量 TG_BOT_TOKEN 读，不要把真实 Token 写进仓库
+    bot-token: ${TG_BOT_TOKEN:}

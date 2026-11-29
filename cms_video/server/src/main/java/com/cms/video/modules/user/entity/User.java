@@ -18,6 +18,8 @@ public class User {
     private String nickname;
     private String avatar;
     private Integer status;
+    /** Telegram 用户 ID（Mini App 登录绑定用） */
+    private Long telegramId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
