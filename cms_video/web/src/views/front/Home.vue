@@ -544,7 +544,7 @@ onUnmounted(() => {
   display: block;
   border-radius: 18px;
   box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
-  aspect-ratio: 2874 / 768;
+  aspect-ratio: 33 / 10;
   object-fit: cover;
   object-position: center;
 }
