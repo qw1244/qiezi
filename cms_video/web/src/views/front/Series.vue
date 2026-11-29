@@ -90,6 +90,7 @@ function pct(v: any) {
 async function load() {
   const res: any = await http.get(`/series/${route.params.id}`)
   detail.value = res.data
+  document.title = `${res.data.title} - 茄子短剧`
   loadRecommend()
 }
 

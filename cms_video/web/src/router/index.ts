@@ -58,4 +58,10 @@ router.beforeEach((to) => {
   return true
 })
 
+router.afterEach((to) => {
+  if (to.name !== 'series' && to.name !== 'play') {
+    document.title = '茄子短剧 - 免费看AI短剧'
+  }
+})
+
 export default router

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /qz853/
+
+Sitemap: https://qz53.com/sitemap.xml
