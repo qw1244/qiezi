@@ -1,6 +1,9 @@
 <template>
   <section class="hero">
     <div class="stage">
+      <a class="hero-link" href="https://98yl950.cc" target="_blank" rel="noopener" aria-label="广告">
+        <img class="hero-poster" :src="adImg" alt="" />
+      </a>
       <a class="hero-link" href="http://42.51.38.194:48806?Tesla=NTY1NzU1" target="_blank" rel="noopener" aria-label="欧亚国际">
         <img class="hero-poster" :src="posterImg" alt="" />
       </a>
@@ -220,6 +223,7 @@ import { useRoute, useRouter } from 'vue-router'
 import http from '@/utils/http'
 import { useUserStore } from '@/stores/user'
 import posterImg from '@/assets/hero-poster.jpg'
+import adImg from '@/assets/ad-banner-98yl.jpg'
 
 const user = useUserStore()
 const route = useRoute()
@@ -530,6 +534,7 @@ onUnmounted(() => {
   position: relative;
   display: grid;
   place-items: center;
+  gap: 0.8rem;
 }
 .hero-link {
   display: block;
