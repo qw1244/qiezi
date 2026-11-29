@@ -11,4 +11,23 @@ const app = createApp(App)
 app.use(createPinia())
 app.use(router)
 app.use(ElementPlus, { locale: zhCn })
+const tg = (window as any).Telegram?.WebApp
+
+if (tg && tg.initData) {
+  tg.ready()
+  tg.expand()
+
+  fetch('/api/auth/telegram', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ initData: tg.initData })
+  })
+    .then((res) => res.json())
+    .then((data) => {
+      if (data?.token) {
+        localStorage.setItem('token', data.token)
+      }
+    })
+    .catch((err) => console.error('Telegram 登录失败:', err))
+}
 app.mount('#app')
