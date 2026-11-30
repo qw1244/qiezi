@@ -42,7 +42,7 @@ public class SeriesServiceImpl implements SeriesService {
     private final CosService cosService;
 
     @Override
-    public PageVo<SeriesVo> pageFront(String keyword, String category, String tag, String sort, long page, long size, Long userId) {
+    public PageVo<SeriesVo> pageFront(String keyword, String category, String region, String tag, String sort, long page, long size, Long userId) {
         // 用 QueryWrapper：点赞排序要按子查询 (SELECT SUM(like_count) FROM video ...) 排，
         // LambdaQueryWrapper 写不了这种表达式排序。
         QueryWrapper<Series> qw = new QueryWrapper<Series>().eq("status", 1);
@@ -51,6 +51,9 @@ public class SeriesServiceImpl implements SeriesService {
         }
         if (StringUtils.hasText(category)) {
             qw.eq("category", category);
+        }
+        if (StringUtils.hasText(region)) {
+            qw.eq("region", region);
         }
         if (StringUtils.hasText(tag)) {
             // tags 是逗号分隔，FIND_IN_SET 精确匹配单个标签，避免 LIKE 把“重生”匹配到“重生之我在”
@@ -189,6 +192,7 @@ public class SeriesServiceImpl implements SeriesService {
         series.setCover(req.getCover() == null ? "" : req.getCover());
         series.setIntro(req.getIntro() == null ? "" : req.getIntro());
         series.setCategory(StringUtils.hasText(req.getCategory()) ? req.getCategory().trim() : "AI");
+        series.setRegion(req.getRegion() == null ? "" : req.getRegion().trim());
         series.setTags(normalizeTags(req.getTags()));
         series.setStatus(req.getStatus() == null ? 1 : req.getStatus());
         if (req.getId() == null) {
@@ -207,6 +211,7 @@ public class SeriesServiceImpl implements SeriesService {
         series.setCover("");
         series.setIntro(req.getIntro() == null ? "" : req.getIntro());
         series.setCategory(StringUtils.hasText(req.getCategory()) ? req.getCategory().trim() : "AI");
+        series.setRegion(req.getRegion() == null ? "" : req.getRegion().trim());
         series.setTags("");
         series.setStatus(0);
         series.setPlayCount(0L);
@@ -335,6 +340,7 @@ public class SeriesServiceImpl implements SeriesService {
         vo.setCover(s.getCover());
         vo.setIntro(s.getIntro());
         vo.setCategory(s.getCategory());
+        vo.setRegion(s.getRegion());
         vo.setTags(s.getTags());
         vo.setStatus(s.getStatus());
         vo.setEpCount(s.getEpCount());
@@ -350,6 +356,7 @@ public class SeriesServiceImpl implements SeriesService {
         vo.setCover(s.getCover());
         vo.setIntro(s.getIntro());
         vo.setCategory(s.getCategory());
+        vo.setRegion(s.getRegion());
         vo.setTags(s.getTags());
         vo.setStatus(s.getStatus());
         vo.setEpCount(s.getEpCount());

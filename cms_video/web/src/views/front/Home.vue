@@ -144,7 +144,15 @@
   <section v-if="realList.length" class="home-section">
     <div class="sec-head">
       <h2><span class="sec-icon">▶</span>真人视频</h2>
-      <button type="button" class="more" @click="pickCat('真人')">查看全部 →</button>
+      <button type="button" class="more" @click="goReal">查看全部 →</button>
+    </div>
+    <div class="region-tabs">
+      <button
+        v-for="r in realRegions"
+        :key="r"
+        :class="{ active: r === realRegion }"
+        @click="pickRealRegion(r)"
+      >{{ r }}</button>
     </div>
     <div class="grid section-grid">
       <router-link v-for="item in realList" :key="item.id" class="card" :to="`/series/${item.id}`">
@@ -176,6 +184,15 @@
         :class="{ active: c === category }"
         @click="pickCat(c)"
       >{{ c }}</button>
+    </div>
+
+    <div v-if="category === '真人'" class="region-tabs">
+      <button
+        v-for="r in realRegions"
+        :key="r"
+        :class="{ active: r === realRegion }"
+        @click="pickRealRegion(r)"
+      >{{ r }}</button>
     </div>
 
     <div class="sorts">
@@ -265,6 +282,8 @@ const aiPage = ref(1)
 const aiTotal = ref(0)
 const realPage = ref(1)
 const realTotal = ref(0)
+const realRegions = ['全部', '日本', '国产', '欧美']
+const realRegion = ref('全部')
 
 function coverStyle(cover: string) {
   if (cover) {
@@ -286,9 +305,27 @@ function carBg(cover: string) {
 
 function pickCat(c: string) {
   category.value = c
+  realRegion.value = '全部'
   page.value = 1
   load()
   scrollToAll()
+}
+
+function goReal() {
+  category.value = '真人'
+  page.value = 1
+  load()
+  scrollToAll()
+}
+
+function pickRealRegion(r: string) {
+  realRegion.value = r
+  realPage.value = 1
+  loadReal()
+  if (category.value === '真人') {
+    page.value = 1
+    load()
+  }
 }
 
 function pickSort(v: string) {
@@ -330,6 +367,7 @@ function firstTag(tags: string) {
 
 function metaLine(item: any) {
   const parts = [`${item.category || ''}短剧`]
+  if (item.region) parts.push(item.region)
   const tag = firstTag(item.tags)
   if (tag) parts.push(tag)
   parts.push(`${formatHeat(item.playCount)} 热度`)
@@ -354,7 +392,7 @@ function clearTag() {
 
 async function load() {
   const res: any = await http.get('/series/list', {
-    params: { keyword: keyword.value, category: category.value === '全部' ? undefined : category.value, tag: tag.value || undefined, sort: sort.value, page: page.value, size },
+    params: { keyword: keyword.value, category: category.value === '全部' ? undefined : category.value, region: category.value === '真人' && realRegion.value !== '全部' ? realRegion.value : undefined, tag: tag.value || undefined, sort: sort.value, page: page.value, size },
   })
   list.value = res.data.list || []
   total.value = res.data.total || 0
@@ -436,7 +474,7 @@ function prevAi() {
 
 async function loadReal() {
   try {
-    const res: any = await http.get('/series/list', { params: { category: '真人', sort: 'latest', page: realPage.value, size: sectionSize.value } })
+    const res: any = await http.get('/series/list', { params: { category: '真人', region: realRegion.value === '全部' ? undefined : realRegion.value, sort: 'latest', page: realPage.value, size: sectionSize.value } })
     realList.value = res.data.list || []
     realTotal.value = res.data.total || 0
   } catch {
@@ -723,6 +761,33 @@ onUnmounted(() => {
   border-color: rgba(245, 197, 24, 0.5);
 }
 .cats button.active {
+  background: linear-gradient(135deg, #f5c518, #f59e0b);
+  border-color: transparent;
+  color: #111;
+  font-weight: 600;
+}
+
+.region-tabs {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.1rem;
+}
+.region-tabs button {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0.4rem 1rem;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.region-tabs button:hover {
+  border-color: rgba(245, 197, 24, 0.5);
+}
+.region-tabs button.active {
   background: linear-gradient(135deg, #f5c518, #f59e0b);
   border-color: transparent;
   color: #111;

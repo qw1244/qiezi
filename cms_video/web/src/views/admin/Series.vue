@@ -17,6 +17,7 @@
         </el-table-column>
         <el-table-column prop="title" label="标题" min-width="160" />
         <el-table-column prop="category" label="分类" width="90" />
+        <el-table-column prop="region" label="地区" width="70" />
         <el-table-column prop="tags" label="标签" min-width="120" show-overflow-tooltip />
         <el-table-column prop="epCount" label="集数" width="80" />
         <el-table-column prop="playCount" label="播放" width="90" />
@@ -52,6 +53,14 @@
             <el-option label="AI" value="AI" />
           </el-select>
         </el-form-item>
+        <el-form-item label="地区">
+          <el-select v-model="form.region" placeholder="选择地区" style="width:180px">
+            <el-option label="不分类" value="" />
+            <el-option label="日本" value="日本" />
+            <el-option label="国产" value="国产" />
+            <el-option label="欧美" value="欧美" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="标签"><el-input v-model="form.tags" placeholder="多个标签用逗号隔开，如：重生,男频" /></el-form-item>
         <el-form-item label="状态">
           <el-radio-group v-model="form.status">
@@ -79,7 +88,7 @@ const keyword = ref('')
 const page = ref(1)
 const total = ref(0)
 const visible = ref(false)
-const form = reactive<any>({ id: null, title: '', cover: '', intro: '', category: 'AI', tags: '', status: 1 })
+const form = reactive<any>({ id: null, title: '', cover: '', intro: '', category: 'AI', region: '', tags: '', status: 1 })
 
 function thumbStyle(cover: string) {
   return cover
@@ -94,7 +103,7 @@ async function load() {
 }
 
 function openEdit(row?: any) {
-  Object.assign(form, { id: null, title: '', cover: '', intro: '', category: 'AI', tags: '', status: 1 }, row || {})
+  Object.assign(form, { id: null, title: '', cover: '', intro: '', category: 'AI', region: '', tags: '', status: 1 }, row || {})
   visible.value = true
 }
 

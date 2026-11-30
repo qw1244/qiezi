@@ -18,6 +18,15 @@
           <el-option label="AI" value="AI" />
         </el-select>
       </div>
+      <div class="row" v-show="form.category === '真人'">
+        <span class="label">地区</span>
+        <el-select v-model="form.region" style="width: 160px" :disabled="uploading">
+          <el-option label="不分类" value="" />
+          <el-option label="日本" value="日本" />
+          <el-option label="国产" value="国产" />
+          <el-option label="欧美" value="欧美" />
+        </el-select>
+      </div>
       <div class="row">
         <span class="label">简介</span>
         <el-input
@@ -180,7 +189,7 @@ import http from '@/utils/http'
 import { putToCos } from '@/utils/cosUpload'
 import { captureThumbFromFile } from '@/utils/videoThumb'
 
-const form = reactive({ title: '', category: 'AI', intro: '' })
+const form = reactive({ title: '', category: 'AI', region: '', intro: '' })
 const coverFile = ref<File | null>(null)
 const coverPreview = ref('')
 const coverRef = ref<HTMLInputElement | null>(null)
@@ -289,6 +298,7 @@ async function startUpload() {
     const seriesRes: any = await http.post('/user/series', {
       title: form.title.trim(),
       category: form.category,
+      region: form.region,
       intro: (form.intro || '').trim(),
     })
     const seriesId = seriesRes.data
