@@ -22,8 +22,10 @@ import com.cms.video.modules.upload.vo.UpJobVo;
 import com.cms.video.modules.video.dto.VideoSaveReq;
 import com.cms.video.modules.video.entity.Video;
 import com.cms.video.modules.video.mapper.VideoMapper;
+import com.cms.video.modules.video.service.VideoConvertService;
 import com.cms.video.modules.video.service.VideoService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +38,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UploadServiceImpl implements UploadService {
 
     private final UpJobMapper upJobMapper;
@@ -44,6 +47,7 @@ public class UploadServiceImpl implements UploadService {
     private final VideoMapper videoMapper;
     private final CosService cosService;
     private final VideoService videoService;
+    private final VideoConvertService videoConvertService;
     private final StringRedisTemplate redis;
 
     @Override
@@ -246,6 +250,13 @@ public class UploadServiceImpl implements UploadService {
             saveReq.setDuration(item.getDuration());
             // 管理员上传直接上架；用户投稿的视频一律先待审核，等管理员通过
             saveReq.setStatus(job.getUserId() != null ? 0 : 1);
+            // 上传后自动转码：TS / 非 faststart 的转成 faststart MP4 回传同 key；
+            // 转失败也不阻塞上架（原文件保留，只是首播慢）。
+            try {
+                videoConvertService.convertIfNeeded(item.getCosKey());
+            } catch (Exception e) {
+                log.warn("自动转码异常，跳过 {}：{}", item.getCosKey(), e.getMessage());
+            }
             videoService.save(saveReq);
         }
         refreshJobCount(job);
