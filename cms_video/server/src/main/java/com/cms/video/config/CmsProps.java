@@ -11,6 +11,7 @@ public class CmsProps {
 
     private Jwt jwt = new Jwt();
     private Upload upload = new Upload();
+    private Telegram telegram = new Telegram();
     private Video video = new Video();
 
     @Data
@@ -18,6 +19,12 @@ public class CmsProps {
         private String secret;
         private int userTtlHours = 168;
         private int adminTtlHours = 24;
+    }
+
+    @Data
+    public static class Telegram {
+        /** Telegram 机器人 Token：不要写进仓库，用服务器环境变量 TG_BOT_TOKEN 传入 */
+        private String botToken;
     }
 
     @Data
