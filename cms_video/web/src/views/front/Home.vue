@@ -12,6 +12,9 @@
       <a class="hero-link" href="https://98yl950.cc" target="_blank" rel="noopener" aria-label="广告">
         <img class="hero-poster" :src="adImg" alt="" />
       </a>
+      <a class="hero-link" href="https://98yl950.cc" target="_blank" rel="noopener" aria-label="11大电子平台">
+        <img class="hero-poster-wide" :src="dianImg" alt="" />
+      </a>
     </div>
   </section>
 
@@ -205,6 +208,7 @@ import { useUserStore } from '@/stores/user'
 import adImg from '@/assets/ad-banner-98yl.jpg'
 import hjImg from '@/assets/ad-banner-huangjia.gif'
 import ouImg from '@/assets/ad-banner-ouya.gif'
+import dianImg from '@/assets/ad-banner-11dian.png'
 
 const user = useUserStore()
 const route = useRoute()
@@ -498,6 +502,14 @@ onUnmounted(() => {
   aspect-ratio: 33 / 10;
   object-fit: cover;
   object-position: center;
+  animation: adFlash 2.2s ease-in-out infinite;
+}
+/* 细长横幅：按图片自身比例显示，不裁切 */
+.hero-poster-wide {
+  width: 100%;
+  display: block;
+  border-radius: 18px;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
   animation: adFlash 2.2s ease-in-out infinite;
 }
 
