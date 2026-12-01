@@ -809,6 +809,7 @@ onUnmounted(() => {
     display: flex;
     align-items: center;
     gap: 0.55rem;
+    color: #f5c518;
   }
   .more {
     border: 0;
