@@ -1,5 +1,5 @@
 <template>
-  <div v-if="video" class="play-page" :class="{ 'theater-mode': theaterMode }">
+  <div v-if="video" class="play-page">
     <nav class="crumbs">
       <router-link to="/">首页</router-link>
       <span class="sep">›</span>
@@ -42,7 +42,6 @@
               </Transition>
 
               <div class="player-controls">
-                <div class="pc-time">{{ fmtTime(currentTime) }} / {{ fmtTime(duration) }}</div>
                 <div class="pc-progress" @click="seekByClick">
                   <div class="pc-buffered" :style="{ width: bufferedPct + '%' }"></div>
                   <div class="pc-played" :style="{ width: playedPct + '%' }"></div>
@@ -50,18 +49,15 @@
                 </div>
                 <div class="pc-row">
                   <div class="pc-left">
-                    <button type="button" class="pc-btn skip-btn" @click="skip(-5)" title="后退 5 秒">⏪<span>5</span></button>
                     <button type="button" class="pc-btn" @click="togglePlay">{{ isPlaying ? '❚❚' : '▶' }}</button>
-                    <button type="button" class="pc-btn skip-btn" @click="skip(5)" title="前进 5 秒"><span>5</span>⏩</button>
                     <button type="button" class="pc-btn" @click="playNext(false)" :disabled="animating">⏭</button>
-                    <label class="pc-auto">
-                      <input type="checkbox" v-model="autoplay" />
-                      <span>自动连播</span>
-                    </label>
+                    <button type="button" class="pc-btn skip-btn" @click="skip(-10)" title="后退 10 秒">↺<span>10</span></button>
+                    <button type="button" class="pc-btn skip-btn" @click="skip(10)" title="前进 10 秒"><span>10</span>↻</button>
+                    <span class="pc-time">{{ fmtTime(currentTime) }} / {{ fmtTime(duration) }}</span>
                   </div>
                   <div class="pc-right">
                     <div class="pc-speed">
-                      <button type="button" class="pc-btn speed-btn" @click="speedMenu = !speedMenu">◷ {{ speed }}x</button>
+                      <button type="button" class="pc-btn speed-btn" @click="speedMenu = !speedMenu; lineMenu = false">{{ fmtSpeed(speed) }}x</button>
                       <div v-if="speedMenu" class="speed-menu">
                         <button
                           v-for="s in speeds"
@@ -69,10 +65,21 @@
                           type="button"
                           :class="{ active: s === speed }"
                           @click="setSpeed(s)"
-                        >{{ s }}x</button>
+                        >{{ fmtSpeed(s) }}x</button>
                       </div>
                     </div>
-                    <button type="button" class="pc-btn quality-btn">高清</button>
+                    <div class="pc-line">
+                      <button type="button" class="pc-btn line-btn" @click="lineMenu = !lineMenu; speedMenu = false">{{ curLine }}</button>
+                      <div v-if="lineMenu" class="line-menu">
+                        <button
+                          v-for="l in lines"
+                          :key="l"
+                          type="button"
+                          :class="{ active: l === curLine }"
+                          @click="curLine = l; lineMenu = false"
+                        >{{ l }}</button>
+                      </div>
+                    </div>
                     <div class="pc-volume">
                       <button type="button" class="pc-btn" @click="toggleMute">{{ muted || volume === 0 ? '🔇' : '🔊' }}</button>
                       <input
@@ -84,7 +91,7 @@
                         @input="setVolume(($event.target as HTMLInputElement).valueAsNumber / 100)"
                       />
                     </div>
-                    <button type="button" class="pc-btn" @click="toggleTheater" :title="theaterMode ? '退出剧场' : '剧场模式'">🎬</button>
+                    <button type="button" class="pc-btn" @click="togglePip" title="画中画">▢</button>
                     <button type="button" class="pc-btn" @click="toggleFullscreen" title="全屏">⛶</button>
                   </div>
                 </div>
@@ -268,7 +275,9 @@ const muted = ref(false)
 const speed = ref(1)
 const speeds = [0.5, 0.75, 1, 1.25, 1.5, 2]
 const speedMenu = ref(false)
-const theaterMode = ref(false)
+const lineMenu = ref(false)
+const lines = ['线路一']
+const curLine = ref('线路一')
 const centerIcon = ref<'play' | 'pause' | null>(null)
 let centerIconTimer: number | undefined
 
@@ -287,6 +296,10 @@ function fmtTime(s: number) {
   const m = Math.floor(s / 60)
   const sec = Math.floor(s % 60)
   return `${m}:${String(sec).padStart(2, '0')}`
+}
+
+function fmtSpeed(s: number) {
+  return Number.isInteger(s) ? s.toFixed(1) : String(s)
 }
 
 function flashCenterIcon(icon: 'play' | 'pause') {
@@ -339,8 +352,18 @@ function setSpeed(s: number) {
   if (player.value) player.value.playbackRate = s
 }
 
-function toggleTheater() {
-  theaterMode.value = !theaterMode.value
+async function togglePip() {
+  const el = player.value
+  if (!el) return
+  try {
+    if (document.pictureInPictureElement) {
+      await document.exitPictureInPicture()
+    } else {
+      await el.requestPictureInPicture()
+    }
+  } catch {
+    /* 浏览器不支持画中画时忽略 */
+  }
 }
 
 function toggleFullscreen() {
@@ -951,10 +974,11 @@ onBeforeUnmount(() => {
 }
 .pc-time {
   color: #fff;
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   font-weight: 600;
-  margin-bottom: 0.35rem;
+  margin-left: 0.35rem;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
 }
 .pc-progress {
   position: relative;
@@ -963,6 +987,9 @@ onBeforeUnmount(() => {
   background: rgba(255, 255, 255, 0.25);
   cursor: pointer;
   margin-bottom: 0.55rem;
+}
+.pc-progress:hover {
+  height: 6px;
 }
 .pc-buffered {
   position: absolute;
@@ -978,15 +1005,16 @@ onBeforeUnmount(() => {
   top: 0;
   height: 100%;
   border-radius: 999px;
-  background: #f5c518;
+  background: #ff0000;
 }
 .pc-dot {
   position: absolute;
   top: 50%;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: #f5c518;
+  background: #ff0000;
+  border: 2px solid #fff;
   transform: translate(-50%, -50%);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
   pointer-events: none;
@@ -1028,20 +1056,6 @@ onBeforeUnmount(() => {
   font-weight: 700;
   line-height: 1;
 }
-.pc-auto {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: #fff;
-  font-size: 0.82rem;
-  cursor: pointer;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
-  white-space: nowrap;
-}
-.pc-auto input {
-  accent-color: #f5c518;
-  cursor: pointer;
-}
 .pc-speed {
   position: relative;
 }
@@ -1077,12 +1091,40 @@ onBeforeUnmount(() => {
     font-weight: 700;
   }
 }
-.quality-btn {
-  font-size: 0.84rem;
-  font-weight: 700;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 4px;
-  padding: 0.2rem 0.45rem;
+.pc-line {
+  position: relative;
+}
+.line-btn {
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.line-menu {
+  position: absolute;
+  bottom: 2rem;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  background: rgba(20, 20, 24, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 76px;
+  button {
+    border: 0;
+    background: none;
+    color: rgba(255, 255, 255, 0.85);
+    padding: 0.5rem 0.8rem;
+    cursor: pointer;
+    font-size: 0.86rem;
+    text-align: center;
+  }
+  button:hover { background: rgba(255, 255, 255, 0.1); }
+  button.active {
+    background: #f5c518;
+    color: #111;
+    font-weight: 700;
+  }
 }
 .pc-volume {
   display: flex;
@@ -1093,16 +1135,6 @@ onBeforeUnmount(() => {
   width: 64px;
   accent-color: #f5c518;
   cursor: pointer;
-}
-/* 剧场模式：隐藏侧栏，播放器占满 */
-.play-page.theater-mode .play-layout {
-  grid-template-columns: 1fr;
-}
-.play-page.theater-mode .play-side {
-  display: none;
-}
-.play-page.theater-mode .stage-slot.portrait {
-  max-width: min(720px, 100%);
 }
 .play-actions {
   display: flex;
