@@ -11,24 +11,25 @@
   </section>
 
   <section v-if="featured.length" class="carousel">
-    <div class="car-main" :style="carBg(featured[carIndex].cover)">
-      <div class="car-info">
-        <h2>{{ featured[carIndex].title }}</h2>
-        <p class="car-meta">{{ metaLine(featured[carIndex]) }}</p>
-        <p class="car-intro">{{ featured[carIndex].intro || '暂无简介' }}</p>
-        <router-link class="car-play" :to="`/series/${featured[carIndex].id}`">▶ 立即播放</router-link>
-      </div>
-    </div>
-    <div class="car-thumbs">
-      <div
-        v-for="(item, i) in featured"
-        :key="item.id"
-        class="car-thumb"
-        :class="{ active: i === carIndex }"
-        :style="coverStyle(item.cover)"
-        @click="carIndex = i"
-      >
-        <span>{{ item.title }}</span>
+    <div class="car-main">
+      <div class="car-bg" :style="coverStyle(featured[carIndex].cover)"></div>
+      <div class="car-body">
+        <div class="car-info">
+          <span class="car-badge">🔥 热播</span>
+          <h2>{{ featured[carIndex].title }}</h2>
+          <p class="car-meta">{{ metaLine(featured[carIndex]) }}</p>
+          <p class="car-intro">{{ featured[carIndex].intro || '暂无简介' }}</p>
+          <div v-if="featured[carIndex].tags" class="car-tags">
+            <span v-for="t in splitTags(featured[carIndex].tags).slice(0, 4)" :key="t" class="car-tag">{{ t }}</span>
+          </div>
+          <div class="car-actions">
+            <router-link class="car-play" :to="`/series/${featured[carIndex].id}`">▶ 立即播放</router-link>
+            <router-link class="car-detail" :to="`/series/${featured[carIndex].id}`">详情 ›</router-link>
+          </div>
+        </div>
+        <router-link class="car-poster" :to="`/series/${featured[carIndex].id}`" :aria-label="featured[carIndex].title">
+          <div class="car-poster-img" :style="coverStyle(featured[carIndex].cover)"></div>
+        </router-link>
       </div>
     </div>
     <div class="car-dots">
@@ -44,7 +45,12 @@
 
   <div class="notice">
     <span class="notice-tag">📣 公告</span>
-    <span class="notice-text">欢迎来到茄子短剧，海量 AI 原创短剧免费在线观看</span>
+    <div class="notice-marquee">
+      <div class="notice-track">
+        <span>茄子短剧永久地址：qz53.com&nbsp;&nbsp;·&nbsp;&nbsp;备用地址：qz53.top&nbsp;&nbsp;·&nbsp;&nbsp;qz53.xyz&nbsp;&nbsp;·&nbsp;&nbsp;收藏本站，永不迷路&nbsp;&nbsp;&nbsp;</span>
+        <span>茄子短剧永久地址：qz53.com&nbsp;&nbsp;·&nbsp;&nbsp;备用地址：qz53.top&nbsp;&nbsp;·&nbsp;&nbsp;qz53.xyz&nbsp;&nbsp;·&nbsp;&nbsp;收藏本站，永不迷路&nbsp;&nbsp;&nbsp;</span>
+      </div>
+    </div>
   </div>
 
   <h1 class="site-h1">茄子短剧 · 海量 AI 原创短剧免费在线观看</h1>
@@ -288,15 +294,6 @@ const realRegion = ref('全部')
 function coverStyle(cover: string) {
   if (cover) {
     return { backgroundImage: `url(${cover})` }
-  }
-  return {
-    backgroundImage: 'linear-gradient(145deg, #6e3b72, #3f7a5c)',
-  }
-}
-
-function carBg(cover: string) {
-  if (cover) {
-    return { backgroundImage: `linear-gradient(90deg, rgba(10,10,10,0.92) 0%, rgba(10,10,10,0.55) 45%, rgba(10,10,10,0.15) 100%), url(${cover})` }
   }
   return {
     backgroundImage: 'linear-gradient(145deg, #6e3b72, #3f7a5c)',
@@ -607,16 +604,39 @@ onUnmounted(() => {
   margin-bottom: 1.2rem;
 }
 .car-main {
-  min-height: 320px;
+  position: relative;
+  background: #171110;
+  min-height: 300px;
+}
+.car-bg {
+  position: absolute;
+  inset: 0;
   background-size: cover;
-  background-position: center right;
+  background-position: center;
+  filter: blur(28px) brightness(0.45);
+  transform: scale(1.2);
+}
+.car-body {
+  position: relative;
   display: flex;
-  align-items: flex-end;
-  padding: 2rem;
+  align-items: center;
+  gap: 2.2rem;
+  padding: 2rem 2.4rem 2.8rem;
 }
 .car-info {
-  max-width: 55%;
+  flex: 1;
+  min-width: 0;
   color: #fff;
+  .car-badge {
+    display: inline-block;
+    background: #22c55e;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-radius: 6px;
+    padding: 0.2rem 0.55rem;
+    margin-bottom: 0.7rem;
+  }
   h2 {
     margin: 0 0 0.5rem;
     font-size: 1.7rem;
@@ -628,7 +648,7 @@ onUnmounted(() => {
     font-size: 0.88rem;
   }
   .car-intro {
-    margin: 0 0 1rem;
+    margin: 0 0 0.8rem;
     color: rgba(255, 255, 255, 0.8);
     font-size: 0.92rem;
     line-height: 1.6;
@@ -637,56 +657,56 @@ onUnmounted(() => {
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  .car-tags {
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .car-tag {
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 0.25rem 0.7rem;
+  }
+  .car-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
   .car-play {
     display: inline-block;
     border-radius: 999px;
-    padding: 0.7rem 1.5rem;
-    background: linear-gradient(135deg, #f5c518, #f59e0b);
-    color: #111;
+    padding: 0.7rem 1.6rem;
+    background: linear-gradient(135deg, #ff3d2e, #ff7a18);
+    color: #fff;
     font-weight: 700;
     font-size: 0.95rem;
+    box-shadow: 0 6px 20px rgba(255, 61, 46, 0.4);
+  }
+  .car-detail {
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.9rem;
   }
 }
-.car-thumbs {
-  position: absolute;
-  right: 1.2rem;
-  bottom: 1.2rem;
-  display: flex;
-  gap: 0.6rem;
+.car-poster {
+  flex: 0 0 180px;
+  display: block;
 }
-.car-thumb {
-  width: 64px;
+.car-poster-img {
   aspect-ratio: 3 / 4;
-  border-radius: 8px;
   background-size: cover;
   background-position: center;
-  cursor: pointer;
-  opacity: 0.55;
-  border: 2px solid transparent;
-  position: relative;
-  overflow: hidden;
-  &.active {
-    opacity: 1;
-    border-color: #fff;
-  }
-  span {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    padding: 0.2rem 0.3rem;
-    background: rgba(0, 0, 0, 0.65);
-    color: #fff;
-    font-size: 0.68rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
 }
 .car-dots {
   position: absolute;
-  left: 2rem;
-  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0.9rem;
   display: flex;
   gap: 0.4rem;
   button {
@@ -699,7 +719,7 @@ onUnmounted(() => {
     cursor: pointer;
     &.active {
       width: 22px;
-      background: #f5c518;
+      background: #ff3d2e;
     }
   }
 }
@@ -710,8 +730,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 0.7rem;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--line);
+  background: linear-gradient(90deg, #e02424, #b91c1c);
   padding: 0.65rem 1rem;
   margin-bottom: 1.4rem;
   overflow: hidden;
@@ -719,18 +738,30 @@ onUnmounted(() => {
 .notice-tag {
   flex: 0 0 auto;
   border-radius: 999px;
-  background: #f5c518;
-  color: #111;
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
   font-size: 0.8rem;
   font-weight: 700;
   padding: 0.25rem 0.7rem;
 }
-.notice-text {
-  color: var(--ink);
-  font-size: 0.9rem;
-  white-space: nowrap;
+.notice-marquee {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+.notice-track {
+  display: flex;
+  width: max-content;
+  animation: noticeScroll 22s linear infinite;
+  span {
+    color: #fff;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+}
+@keyframes noticeScroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 
 .site-h1 {
@@ -1065,7 +1096,8 @@ onUnmounted(() => {
   }
   .grid { grid-template-columns: repeat(4, 1fr); }
   .section-grid { grid-template-columns: repeat(4, 1fr); }
-  .car-info { max-width: 70%; }
+  .car-body { gap: 1.4rem; padding: 1.6rem 1.6rem 2.4rem; }
+  .car-poster { flex-basis: 140px; }
 }
 @media (max-width: 720px) {
   .grid { grid-template-columns: repeat(2, 1fr); }
@@ -1084,15 +1116,18 @@ onUnmounted(() => {
     font-size: 0.86rem;
   }
   .car-main {
-    min-height: 240px;
-    padding: 1.2rem;
+    min-height: 220px;
+  }
+  .car-body {
+    padding: 1.2rem 1.2rem 2rem;
+    gap: 1rem;
   }
   .car-info {
-    max-width: 100%;
     h2 { font-size: 1.25rem; }
+    .car-tags { display: none; }
   }
-  .car-thumbs { display: none; }
-  .car-dots { left: 1.2rem; bottom: 0.8rem; }
+  .car-poster { flex-basis: 96px; }
+  .car-dots { bottom: 0.7rem; }
   .site-h1 { font-size: 1.15rem; }
 }
 </style>
