@@ -184,15 +184,31 @@
       </router-link>
     </section>
 
-    <div class="pager" v-if="total > size">
-      <el-pagination
-        background
-        layout="prev, pager, next"
-        :total="total"
-        :page-size="size"
-        v-model:current-page="page"
-        @current-change="load"
+    <div class="pager" v-if="totalPages > 1">
+      <button type="button" class="pg-btn" :disabled="page <= 1" @click="goPage(page - 1)">‹ 上一页</button>
+      <template v-for="p in pageList" :key="p">
+        <button
+          v-if="p !== '…'"
+          type="button"
+          class="pg-num"
+          :class="{ active: p === page }"
+          @click="goPage(p as number)"
+        >{{ p }}</button>
+        <span v-else class="pg-ellipsis">…</span>
+      </template>
+      <button type="button" class="pg-btn" :disabled="page >= totalPages" @click="goPage(page + 1)">下一页 ›</button>
+      <span class="pg-text">共 {{ totalPages }} 页</span>
+      <span class="pg-text">跳至</span>
+      <input
+        v-model.number="jumpPage"
+        type="number"
+        min="1"
+        :max="totalPages"
+        class="pg-input"
+        @keyup.enter="goJump"
       />
+      <button type="button" class="pg-go" @click="goJump">确定</button>
+      <span class="pg-text">页</span>
     </div>
   </section>
 </template>
@@ -229,6 +245,40 @@ let carTimer: any = null
 const page = ref(1)
 const size = 18
 const total = ref(0)
+const jumpPage = ref(1)
+// 全部合集总页数
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / size)))
+// 带省略号的页码列表，如 [1, 2, 3, '…', 61]
+const pageList = computed<(number | string)[]>(() => {
+  const n = totalPages.value
+  const cur = page.value
+  if (n <= 7) return Array.from({ length: n }, (_, i) => i + 1)
+  const pages: (number | string)[] = [1]
+  let start = Math.max(2, cur - 1)
+  let end = Math.min(n - 1, cur + 1)
+  if (cur <= 3) end = 4
+  if (cur >= n - 2) start = n - 3
+  if (start > 2) pages.push('…')
+  for (let i = start; i <= end; i++) pages.push(i)
+  if (end < n - 1) pages.push('…')
+  pages.push(n)
+  return pages
+})
+function goPage(p: number) {
+  const target = Math.min(Math.max(1, p), totalPages.value)
+  if (target === page.value) return
+  page.value = target
+  jumpPage.value = target
+  load()
+  scrollToAll()
+}
+function goJump() {
+  const target = Math.floor(Number(jumpPage.value) || 0)
+  if (!target) return
+  goPage(target)
+}
+// 筛选/分类等地方直接改 page 时，跳页输入框跟着同步
+watch(page, (v) => { jumpPage.value = v })
 // 板块每页显示两排：电脑 6 列 = 12 个，平板 4 列 = 8 个，手机 2 列 = 4 个
 const winWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200)
 const sectionSize = computed(() => {
@@ -998,22 +1048,66 @@ onUnmounted(() => {
 }
 .pager {
   display: flex;
+  align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-top: 1.8rem;
 }
-/* 深色模板下分页器适配 */
-:deep(.el-pagination.is-background .el-pager li) {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ccc;
+.pg-btn,
+.pg-num,
+.pg-go {
+  border: 1px solid #333;
+  background: #1b1b1b;
+  color: #ddd;
+  border-radius: 8px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  cursor: pointer;
 }
-:deep(.el-pagination.is-background .el-pager li.is-active) {
-  background: #f5c518;
-  color: #111;
+.pg-btn:hover:not(:disabled),
+.pg-num:hover,
+.pg-go:hover {
+  border-color: #666;
+  color: #fff;
 }
-:deep(.el-pagination.is-background .btn-prev),
-:deep(.el-pagination.is-background .btn-next) {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ccc;
+.pg-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.pg-num.active {
+  background: #ff4d2d;
+  border-color: #ff4d2d;
+  color: #fff;
+}
+.pg-ellipsis {
+  color: #888;
+  padding: 0 0.15rem;
+}
+.pg-text {
+  color: #bbb;
+  font-size: 0.9rem;
+}
+.pg-input {
+  width: 58px;
+  text-align: center;
+  border: 1px solid #333;
+  background: #1b1b1b;
+  color: #fff;
+  border-radius: 8px;
+  padding: 0.45rem 0.3rem;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  outline: none;
+}
+.pg-input:focus {
+  border-color: #ff4d2d;
+}
+.pg-input::-webkit-outer-spin-button,
+.pg-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 @media (max-width: 980px) {
   .hero {
