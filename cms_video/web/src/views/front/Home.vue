@@ -221,14 +221,14 @@ const featured = ref<any[]>([])
 const carIndex = ref(0)
 let carTimer: any = null
 const page = ref(1)
-const size = 15
+const size = 18
 const total = ref(0)
-// 板块每页显示两排：电脑 5 列 = 10 个，平板 4 列 = 8 个，手机 2 列 = 4 个
+// 板块每页显示两排：电脑 6 列 = 12 个，平板 4 列 = 8 个，手机 2 列 = 4 个
 const winWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200)
 const sectionSize = computed(() => {
   if (winWidth.value <= 720) return 4
   if (winWidth.value <= 980) return 8
-  return 10
+  return 12
 })
 const aiPage = ref(1)
 const aiTotal = ref(0)
@@ -848,7 +848,7 @@ onUnmounted(() => {
   flex: 0 0 auto;
 }
 .section-grid {
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
 }
 .sec-pager {
   display: flex;
@@ -883,7 +883,7 @@ onUnmounted(() => {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 1.1rem;
 }
 .card {
