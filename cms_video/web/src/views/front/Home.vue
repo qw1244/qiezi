@@ -97,10 +97,31 @@
         </div>
       </router-link>
     </div>
-    <div class="sec-pager">
-      <button type="button" class="sec-page-btn" :disabled="aiPage <= 1" @click="prevAi">‹ 上一页</button>
-      <span class="sec-page-num">第 {{ aiPage }} 页</span>
-      <button type="button" class="sec-page-btn" :disabled="aiPage * sectionSize >= aiTotal" @click="nextAi">下一页 ›</button>
+    <div class="pager" v-if="aiTotalPages > 1">
+      <button type="button" class="pg-btn" :disabled="aiPage <= 1" @click="goAiPage(aiPage - 1)">‹ 上一页</button>
+      <template v-for="p in aiPageList" :key="p">
+        <button
+          v-if="p !== '…'"
+          type="button"
+          class="pg-num"
+          :class="{ active: p === aiPage }"
+          @click="goAiPage(p as number)"
+        >{{ p }}</button>
+        <span v-else class="pg-ellipsis">…</span>
+      </template>
+      <button type="button" class="pg-btn" :disabled="aiPage >= aiTotalPages" @click="goAiPage(aiPage + 1)">下一页 ›</button>
+      <span class="pg-text">共 {{ aiTotalPages }} 页</span>
+      <span class="pg-text">跳至</span>
+      <input
+        v-model.number="jumpAiPage"
+        type="number"
+        min="1"
+        :max="aiTotalPages"
+        class="pg-input"
+        @keyup.enter="goAiJump"
+      />
+      <button type="button" class="pg-go" @click="goAiJump">确定</button>
+      <span class="pg-text">页</span>
     </div>
   </section>
 
@@ -129,10 +150,31 @@
         </div>
       </router-link>
     </div>
-    <div class="sec-pager">
-      <button type="button" class="sec-page-btn" :disabled="realPage <= 1" @click="prevReal">‹ 上一页</button>
-      <span class="sec-page-num">第 {{ realPage }} 页</span>
-      <button type="button" class="sec-page-btn" :disabled="realPage * sectionSize >= realTotal" @click="nextReal">下一页 ›</button>
+    <div class="pager" v-if="realTotalPages > 1">
+      <button type="button" class="pg-btn" :disabled="realPage <= 1" @click="goRealPage(realPage - 1)">‹ 上一页</button>
+      <template v-for="p in realPageList" :key="p">
+        <button
+          v-if="p !== '…'"
+          type="button"
+          class="pg-num"
+          :class="{ active: p === realPage }"
+          @click="goRealPage(p as number)"
+        >{{ p }}</button>
+        <span v-else class="pg-ellipsis">…</span>
+      </template>
+      <button type="button" class="pg-btn" :disabled="realPage >= realTotalPages" @click="goRealPage(realPage + 1)">下一页 ›</button>
+      <span class="pg-text">共 {{ realTotalPages }} 页</span>
+      <span class="pg-text">跳至</span>
+      <input
+        v-model.number="jumpRealPage"
+        type="number"
+        min="1"
+        :max="realTotalPages"
+        class="pg-input"
+        @keyup.enter="goRealJump"
+      />
+      <button type="button" class="pg-go" @click="goRealJump">确定</button>
+      <span class="pg-text">页</span>
     </div>
   </section>
 
@@ -246,12 +288,8 @@ const page = ref(1)
 const size = 18
 const total = ref(0)
 const jumpPage = ref(1)
-// 全部合集总页数
-const totalPages = computed(() => Math.max(1, Math.ceil(total.value / size)))
-// 带省略号的页码列表，如 [1, 2, 3, '…', 61]
-const pageList = computed<(number | string)[]>(() => {
-  const n = totalPages.value
-  const cur = page.value
+// 生成带省略号的页码列表，如 [1, 2, 3, '…', 61]
+function buildPageList(n: number, cur: number): (number | string)[] {
   if (n <= 7) return Array.from({ length: n }, (_, i) => i + 1)
   const pages: (number | string)[] = [1]
   let start = Math.max(2, cur - 1)
@@ -263,7 +301,10 @@ const pageList = computed<(number | string)[]>(() => {
   if (end < n - 1) pages.push('…')
   pages.push(n)
   return pages
-})
+}
+// 全部合集总页数
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / size)))
+const pageList = computed<(number | string)[]>(() => buildPageList(totalPages.value, page.value))
 function goPage(p: number) {
   const target = Math.min(Math.max(1, p), totalPages.value)
   if (target === page.value) return
@@ -279,6 +320,40 @@ function goJump() {
 }
 // 筛选/分类等地方直接改 page 时，跳页输入框跟着同步
 watch(page, (v) => { jumpPage.value = v })
+/* AI短剧 板块分页（与 全部合集 同款） */
+const aiTotalPages = computed(() => Math.max(1, Math.ceil(aiTotal.value / sectionSize.value)))
+const aiPageList = computed<(number | string)[]>(() => buildPageList(aiTotalPages.value, aiPage.value))
+const jumpAiPage = ref(1)
+function goAiPage(p: number) {
+  const target = Math.min(Math.max(1, p), aiTotalPages.value)
+  if (target === aiPage.value) return
+  aiPage.value = target
+  jumpAiPage.value = target
+  loadAi()
+}
+function goAiJump() {
+  const target = Math.floor(Number(jumpAiPage.value) || 0)
+  if (!target) return
+  goAiPage(target)
+}
+watch(aiPage, (v) => { jumpAiPage.value = v })
+/* 真人视频 板块分页（与 全部合集 同款） */
+const realTotalPages = computed(() => Math.max(1, Math.ceil(realTotal.value / sectionSize.value)))
+const realPageList = computed<(number | string)[]>(() => buildPageList(realTotalPages.value, realPage.value))
+const jumpRealPage = ref(1)
+function goRealPage(p: number) {
+  const target = Math.min(Math.max(1, p), realTotalPages.value)
+  if (target === realPage.value) return
+  realPage.value = target
+  jumpRealPage.value = target
+  loadReal()
+}
+function goRealJump() {
+  const target = Math.floor(Number(jumpRealPage.value) || 0)
+  if (!target) return
+  goRealPage(target)
+}
+watch(realPage, (v) => { jumpRealPage.value = v })
 // 板块每页显示两排：电脑 6 列 = 12 个，平板 4 列 = 8 个，手机 2 列 = 4 个
 const winWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200)
 const sectionSize = computed(() => {
@@ -402,20 +477,6 @@ async function loadAi() {
   }
 }
 
-function nextAi() {
-  if (aiPage.value * sectionSize.value < aiTotal.value) {
-    aiPage.value++
-    loadAi()
-  }
-}
-
-function prevAi() {
-  if (aiPage.value > 1) {
-    aiPage.value--
-    loadAi()
-  }
-}
-
 async function loadReal() {
   try {
     const res: any = await http.get('/series/list', { params: { category: '真人', region: realRegion.value === '全部' ? undefined : realRegion.value, sort: 'latest', page: realPage.value, size: sectionSize.value } })
@@ -423,20 +484,6 @@ async function loadReal() {
     realTotal.value = res.data.total || 0
   } catch {
     realList.value = []
-  }
-}
-
-function nextReal() {
-  if (realPage.value * sectionSize.value < realTotal.value) {
-    realPage.value++
-    loadReal()
-  }
-}
-
-function prevReal() {
-  if (realPage.value > 1) {
-    realPage.value--
-    loadReal()
   }
 }
 
@@ -938,37 +985,6 @@ onUnmounted(() => {
 .section-grid {
   grid-template-columns: repeat(6, 1fr);
 }
-.sec-pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  margin-top: 1.1rem;
-}
-.sec-page-btn {
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.06);
-  color: #f4f1ea;
-  border-radius: 999px;
-  padding: 0.5rem 1.2rem;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.sec-page-btn:hover:not(:disabled) {
-  background: #f5c518;
-  border-color: #f5c518;
-  color: #111;
-}
-.sec-page-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-.sec-page-num {
-  color: rgba(244, 241, 234, 0.6);
-  font-size: 0.88rem;
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
