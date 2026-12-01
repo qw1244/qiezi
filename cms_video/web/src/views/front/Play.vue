@@ -35,14 +35,26 @@
                 @canplay="isLoading = false"
                 @seeked="isLoading = false"
                 @error="isLoading = false"
-                @play="isPlaying = true; flashCenterIcon('play')"
-                @pause="isPlaying = false; flashCenterIcon('pause')"
+                @play="isPlaying = true; hasPlayed = true; showPauseAd = false; flashCenterIcon('play')"
+                @pause="isPlaying = false; onVideoPause(); flashCenterIcon('pause')"
                 @click="togglePlay"
                 @contextmenu.prevent
               />
               <Transition name="fade">
                 <div v-if="isLoading" class="player-loading">
                   <div class="spinner"><i v-for="n in 12" :key="n"></i></div>
+                </div>
+              </Transition>
+              <!-- 暂停弹广告：11大电子 -->
+              <Transition name="fade">
+                <div v-if="showPauseAd" class="pause-ad" @click.self="closePauseAd">
+                  <div class="pause-ad-box">
+                    <button type="button" class="pause-ad-close" aria-label="关闭广告" @click="closePauseAd">✕</button>
+                    <a href="https://98yl950.cc" target="_blank" rel="noopener" aria-label="11大电子平台">
+                      <img class="pause-ad-img" :src="dianImg" alt="11大电子平台" />
+                    </a>
+                    <p class="pause-ad-tip">广告 · 点击图片进入</p>
+                  </div>
                 </div>
               </Transition>
               <div v-if="tip" class="toast">{{ tip }}</div>
@@ -298,6 +310,19 @@ const epRange = ref(0)
 const reverseEp = ref(false)
 const isPlaying = ref(false)
 const isLoading = ref(true)
+/* 暂停弹广告（11大电子）：只有真正播过、且不是播完时暂停才弹 */
+const showPauseAd = ref(false)
+const hasPlayed = ref(false)
+function onVideoPause() {
+  const el = player.value
+  if (!el) return
+  if (!hasPlayed.value) return
+  if (el.ended) return
+  showPauseAd.value = true
+}
+function closePauseAd() {
+  showPauseAd.value = false
+}
 const currentTime = ref(0)
 const duration = ref(0)
 const buffered = ref(0)
@@ -536,6 +561,8 @@ async function load() {
   switching = false
   lastSent = 0
   introExpanded.value = false
+  showPauseAd.value = false
+  hasPlayed.value = false
   const res: any = await http.get(`/video/play/${route.params.id}`)
   video.value = res.data
   isLoading.value = true
@@ -1036,6 +1063,54 @@ onBeforeUnmount(() => {
 @keyframes spinner-fade {
   0% { opacity: 1; }
   100% { opacity: 0.15; }
+}
+/* 暂停弹广告（11大电子） */
+.pause-ad {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+}
+.pause-ad-box {
+  position: relative;
+  width: min(480px, 92%);
+  cursor: default;
+}
+.pause-ad-close {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 0.9rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+.pause-ad-close:hover {
+  background: #ff2c55;
+}
+.pause-ad-img {
+  width: 100%;
+  display: block;
+  border-radius: 12px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+}
+.pause-ad-tip {
+  margin: 0.5rem 0 0;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.78rem;
 }
 .fade-enter-active,
 .fade-leave-active {
