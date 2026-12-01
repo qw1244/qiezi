@@ -1,6 +1,9 @@
 <template>
   <section class="hero">
     <div class="stage">
+      <a class="hero-link" href="https://Y3X256.hj9919.com" target="_blank" rel="noopener" aria-label="皇家国际">
+        <img class="hero-poster" :src="hjImg" alt="" />
+      </a>
       <a class="hero-link" href="https://98yl950.cc" target="_blank" rel="noopener" aria-label="广告">
         <img class="hero-poster" :src="adImg" alt="" />
       </a>
@@ -199,6 +202,7 @@ import http from '@/utils/http'
 import { useUserStore } from '@/stores/user'
 import posterImg from '@/assets/hero-poster.jpg'
 import adImg from '@/assets/ad-banner-98yl.jpg'
+import hjImg from '@/assets/ad-banner-huangjia.gif'
 
 const user = useUserStore()
 const route = useRoute()
