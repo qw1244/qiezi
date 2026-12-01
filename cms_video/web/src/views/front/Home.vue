@@ -9,9 +9,6 @@
           <img class="hero-poster-half" :src="ouImg" alt="" />
         </a>
       </div>
-      <a class="hero-link" href="https://98yl950.cc" target="_blank" rel="noopener" aria-label="广告">
-        <img class="hero-poster" :src="adImg" alt="" />
-      </a>
       <a class="hero-link" href="https://98yl950.cc" target="_blank" rel="noopener" aria-label="11大电子平台">
         <img class="hero-poster-wide" :src="dianImg" alt="" />
       </a>
@@ -205,7 +202,6 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import http from '@/utils/http'
 import { useUserStore } from '@/stores/user'
-import adImg from '@/assets/ad-banner-98yl.jpg'
 import hjImg from '@/assets/ad-banner-huangjia.gif'
 import ouImg from '@/assets/ad-banner-ouya.gif'
 import dianImg from '@/assets/ad-banner-11dian.png'
