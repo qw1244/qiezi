@@ -75,54 +75,6 @@
     </div>
   </section>
 
-  <section v-if="hotList.length" class="home-section">
-    <div class="sec-head">
-      <h2><span class="sec-icon">▶</span>热播推荐</h2>
-      <button type="button" class="more" @click="goHot">完整榜单 →</button>
-    </div>
-    <div class="grid section-grid">
-      <router-link v-for="item in hotList" :key="item.id" class="card" :to="`/series/${item.id}`">
-        <div class="cover" :style="coverStyle(item.cover)">
-          <span class="status-badge">更新中 · {{ item.epCount || 0 }}集</span>
-        </div>
-        <div class="meta">
-          <h3>{{ item.title }}</h3>
-          <p class="meta-line">{{ metaLine(item) }}</p>
-          <p class="intro">{{ item.intro || '暂无简介' }}</p>
-        </div>
-      </router-link>
-    </div>
-    <div class="sec-pager">
-      <button type="button" class="sec-page-btn" :disabled="hotPage <= 1" @click="prevHot">‹ 上一页</button>
-      <span class="sec-page-num">第 {{ hotPage }} 页</span>
-      <button type="button" class="sec-page-btn" :disabled="hotPage * sectionSize >= hotTotal" @click="nextHot">下一页 ›</button>
-    </div>
-  </section>
-
-  <section v-if="latestList.length" class="home-section">
-    <div class="sec-head">
-      <h2><span class="sec-icon">▶</span>最近更新</h2>
-      <button type="button" class="more" @click="goLatest">查看全部 →</button>
-    </div>
-    <div class="grid section-grid">
-      <router-link v-for="item in latestList" :key="item.id" class="card" :to="`/series/${item.id}`">
-        <div class="cover" :style="coverStyle(item.cover)">
-          <span class="status-badge">更新中 · {{ item.epCount || 0 }}集</span>
-        </div>
-        <div class="meta">
-          <h3>{{ item.title }}</h3>
-          <p class="meta-line">{{ metaLine(item) }}</p>
-          <p class="intro">{{ item.intro || '暂无简介' }}</p>
-        </div>
-      </router-link>
-    </div>
-    <div class="sec-pager">
-      <button type="button" class="sec-page-btn" :disabled="latestPage <= 1" @click="prevLatest">‹ 上一页</button>
-      <span class="sec-page-num">第 {{ latestPage }} 页</span>
-      <button type="button" class="sec-page-btn" :disabled="latestPage * sectionSize >= latestTotal" @click="nextLatest">下一页 ›</button>
-    </div>
-  </section>
-
   <section v-if="aiList.length" class="home-section">
     <div class="sec-head">
       <h2><span class="sec-icon">▶</span>AI短剧</h2>
@@ -262,8 +214,6 @@ const sorts = [
 ]
 const tag = ref('')
 const list = ref<any[]>([])
-const hotList = ref<any[]>([])
-const latestList = ref<any[]>([])
 const aiList = ref<any[]>([])
 const realList = ref<any[]>([])
 const history = ref<any[]>([])
@@ -280,10 +230,6 @@ const sectionSize = computed(() => {
   if (winWidth.value <= 980) return 8
   return 10
 })
-const hotPage = ref(1)
-const hotTotal = ref(0)
-const latestPage = ref(1)
-const latestTotal = ref(0)
 const aiPage = ref(1)
 const aiTotal = ref(0)
 const realPage = ref(1)
@@ -329,20 +275,6 @@ function pickSort(v: string) {
   sort.value = v
   page.value = 1
   load()
-}
-
-function goHot() {
-  sort.value = 'hot'
-  page.value = 1
-  load()
-  scrollToAll()
-}
-
-function goLatest() {
-  sort.value = 'latest'
-  page.value = 1
-  load()
-  scrollToAll()
 }
 
 function scrollToAll() {
@@ -395,53 +327,12 @@ async function load() {
   total.value = res.data.total || 0
 }
 
-async function loadHot() {
+async function loadFeatured() {
   try {
-    const res: any = await http.get('/series/list', { params: { sort: 'hot', page: hotPage.value, size: sectionSize.value } })
-    hotList.value = res.data.list || []
-    hotTotal.value = res.data.total || 0
-    if (hotPage.value === 1) featured.value = hotList.value.slice(0, 4)
+    const res: any = await http.get('/series/list', { params: { sort: 'hot', page: 1, size: 4 } })
+    featured.value = res.data.list || []
   } catch {
-    hotList.value = []
     featured.value = []
-  }
-}
-
-function nextHot() {
-  if (hotPage.value * sectionSize.value < hotTotal.value) {
-    hotPage.value++
-    loadHot()
-  }
-}
-
-function prevHot() {
-  if (hotPage.value > 1) {
-    hotPage.value--
-    loadHot()
-  }
-}
-
-async function loadLatest() {
-  try {
-    const res: any = await http.get('/series/list', { params: { sort: 'latest', page: latestPage.value, size: sectionSize.value } })
-    latestList.value = res.data.list || []
-    latestTotal.value = res.data.total || 0
-  } catch {
-    latestList.value = []
-  }
-}
-
-function nextLatest() {
-  if (latestPage.value * sectionSize.value < latestTotal.value) {
-    latestPage.value++
-    loadLatest()
-  }
-}
-
-function prevLatest() {
-  if (latestPage.value > 1) {
-    latestPage.value--
-    loadLatest()
   }
 }
 
@@ -498,12 +389,8 @@ function onResize() {
   const oldSize = sectionSize.value
   winWidth.value = w
   if (sectionSize.value !== oldSize) {
-    hotPage.value = 1
-    latestPage.value = 1
     aiPage.value = 1
     realPage.value = 1
-    loadHot()
-    loadLatest()
     loadAi()
     loadReal()
   }
@@ -547,8 +434,7 @@ watch(
 onMounted(() => {
   keyword.value = typeof route.query.keyword === 'string' ? route.query.keyword : ''
   load()
-  loadHot().then(startCarousel)
-  loadLatest()
+  loadFeatured().then(startCarousel)
   loadAi()
   loadReal()
   loadHistory()
