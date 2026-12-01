@@ -78,6 +78,26 @@
       <router-link class="float-btn history-btn" to="/history" title="浏览记录">🕐<span>浏览记录</span></router-link>
       <button v-show="showTop" class="float-btn top-btn" type="button" title="返回顶部" @click="backToTop">↑<span>返回顶部</span></button>
     </div>
+
+    <!-- 18+ 年龄确认弹窗：首次访问弹出，确认后记住，不再弹出 -->
+    <Transition name="age-fade">
+      <div v-if="showAgeGate" class="age-gate" role="dialog" aria-modal="true" aria-label="年龄确认">
+        <div class="age-card">
+          <div class="age-badge">18+</div>
+          <div class="age-brand">
+            <img class="age-logo" :src="eggplantMark" alt="茄子短剧" />
+            <div class="age-brand-text">
+              <div class="age-name">茄子短剧</div>
+              <div class="age-domain">qz53.com</div>
+            </div>
+          </div>
+          <p class="age-tip">进入茄子短剧前请确认你已年满 18 周岁。</p>
+          <button type="button" class="age-confirm" @click="confirmAge">我已年满 18 周岁，进入网站</button>
+          <button type="button" class="age-leave" @click="leaveSite">未满 18 周岁，离开</button>
+          <p class="age-note">进入即表示您确认已年满 18 周岁，<br />并同意遵守当地法律法规。</p>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -86,6 +106,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import BrandLogo from '@/components/BrandLogo.vue'
+import eggplantMark from '@/assets/logo-eggplant.png'
 
 const user = useUserStore()
 const router = useRouter()
@@ -93,6 +114,30 @@ const route = useRoute()
 const isPlay = computed(() => route.name === 'play')
 const navKeyword = ref('')
 const showTop = ref(false)
+/* 18+ 年龄确认：首次访问弹出，确认后写入 localStorage，不再弹出 */
+const AGE_KEY = 'qiezi_age_ok'
+const showAgeGate = ref(false)
+try {
+  showAgeGate.value = localStorage.getItem(AGE_KEY) !== '1'
+} catch {
+  showAgeGate.value = true
+}
+function lockBodyScroll(lock: boolean) {
+  try {
+    document.body.style.overflow = lock ? 'hidden' : ''
+  } catch { /* 忽略 */ }
+}
+function confirmAge() {
+  try {
+    localStorage.setItem(AGE_KEY, '1')
+  } catch { /* 忽略 */ }
+  showAgeGate.value = false
+  lockBodyScroll(false)
+}
+function leaveSite() {
+  window.location.href = 'https://www.baidu.com'
+}
+watch(showAgeGate, (v) => lockBodyScroll(v), { immediate: true })
 function onScroll() {
   showTop.value = window.scrollY > 400
 }
@@ -357,6 +402,120 @@ function onLogout() {
   background: linear-gradient(135deg, #2AABEE, #229ED9);
   color: #fff;
   text-decoration: none;
+}
+/* 18+ 年龄确认弹窗 */
+.age-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.age-card {
+  width: min(420px, 100%);
+  background: #161616;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 2rem 1.8rem 1.6rem;
+  text-align: center;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+.age-badge {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 1.1rem;
+  display: grid;
+  place-items: center;
+  border: 2px solid #ff2c55;
+  border-radius: 50%;
+  color: #ff2c55;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.age-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  margin-bottom: 1.1rem;
+}
+.age-logo {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(110, 50, 220, 0.35));
+}
+.age-brand-text {
+  text-align: left;
+  line-height: 1.15;
+}
+.age-name {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: linear-gradient(135deg, #fbbf24, #f97316);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.age-domain {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ff2c55;
+  letter-spacing: 0.02em;
+}
+.age-tip {
+  margin: 0 0 1.4rem;
+  color: #ddd;
+  font-size: 0.95rem;
+}
+.age-confirm,
+.age-leave {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.85rem 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.age-confirm {
+  background: linear-gradient(135deg, #ff2c55, #f43f5e);
+  color: #fff;
+  margin-bottom: 0.8rem;
+}
+.age-confirm:hover {
+  filter: brightness(1.08);
+}
+.age-leave {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ddd;
+}
+.age-leave:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
+.age-note {
+  margin: 1.3rem 0 0;
+  color: #999;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+.age-fade-enter-active,
+.age-fade-leave-active {
+  transition: opacity 0.25s ease;
+}
+.age-fade-enter-from,
+.age-fade-leave-to {
+  opacity: 0;
 }
 @media (max-width: 720px) {
   .footer-inner { grid-template-columns: 1fr 1fr; gap: 1.4rem; }
