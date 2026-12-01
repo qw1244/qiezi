@@ -1,14 +1,16 @@
 <template>
   <section class="hero">
     <div class="stage">
-      <a class="hero-link" href="https://Y3X256.hj9919.com" target="_blank" rel="noopener" aria-label="皇家国际">
-        <img class="hero-poster" :src="hjImg" alt="" />
-      </a>
+      <div class="hero-row">
+        <a class="hero-link" href="https://Y3X256.hj9919.com" target="_blank" rel="noopener" aria-label="皇家国际">
+          <img class="hero-poster-half" :src="hjImg" alt="" />
+        </a>
+        <a class="hero-link" href="http://42.51.38.194:48806?Tesla=NTY1NzU1" target="_blank" rel="noopener" aria-label="欧亚国际">
+          <img class="hero-poster-half" :src="ouImg" alt="" />
+        </a>
+      </div>
       <a class="hero-link" href="https://98yl950.cc" target="_blank" rel="noopener" aria-label="广告">
         <img class="hero-poster" :src="adImg" alt="" />
-      </a>
-      <a class="hero-link" href="http://42.51.38.194:48806?Tesla=NTY1NzU1" target="_blank" rel="noopener" aria-label="欧亚国际">
-        <img class="hero-poster" :src="posterImg" alt="" />
       </a>
     </div>
   </section>
@@ -200,9 +202,9 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import http from '@/utils/http'
 import { useUserStore } from '@/stores/user'
-import posterImg from '@/assets/hero-poster.jpg'
 import adImg from '@/assets/ad-banner-98yl.jpg'
 import hjImg from '@/assets/ad-banner-huangjia.gif'
+import ouImg from '@/assets/ad-banner-ouya.gif'
 
 const user = useUserStore()
 const route = useRoute()
@@ -463,6 +465,30 @@ onUnmounted(() => {
 }
 .hero-link {
   display: block;
+}
+.hero-row {
+  display: flex;
+  gap: 0.8rem;
+  width: 100%;
+  .hero-link {
+    flex: 1;
+    min-width: 0;
+  }
+}
+.hero-poster-half {
+  width: 100%;
+  display: block;
+  border-radius: 18px;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  object-position: center;
+  animation: adFlash 2.2s ease-in-out infinite;
+}
+@media (max-width: 720px) {
+  .hero-row {
+    flex-direction: column;
+  }
 }
 .hero-poster {
   width: 100%;
