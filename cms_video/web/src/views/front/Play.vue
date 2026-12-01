@@ -27,11 +27,24 @@
                 @timeupdate="onTime"
                 @loadedmetadata="onMeta"
                 @ended="onEnded"
+                @loadstart="isLoading = true"
+                @waiting="isLoading = true"
+                @stalled="isLoading = true"
+                @seeking="isLoading = true"
+                @playing="isLoading = false"
+                @canplay="isLoading = false"
+                @seeked="isLoading = false"
+                @error="isLoading = false"
                 @play="isPlaying = true; flashCenterIcon('play')"
                 @pause="isPlaying = false; flashCenterIcon('pause')"
                 @click="togglePlay"
                 @contextmenu.prevent
               />
+              <Transition name="fade">
+                <div v-if="isLoading" class="player-loading">
+                  <div class="spinner"><i v-for="n in 12" :key="n"></i></div>
+                </div>
+              </Transition>
               <div v-if="tip" class="toast">{{ tip }}</div>
               <div class="watermark">免费看qz53.com</div>
 
@@ -267,6 +280,7 @@ const introExpanded = ref(false)
 const epRange = ref(0)
 const reverseEp = ref(false)
 const isPlaying = ref(false)
+const isLoading = ref(true)
 const currentTime = ref(0)
 const duration = ref(0)
 const buffered = ref(0)
@@ -507,6 +521,7 @@ async function load() {
   introExpanded.value = false
   const res: any = await http.get(`/video/play/${route.params.id}`)
   video.value = res.data
+  isLoading.value = true
   await loadEpisodes(res.data.seriesId)
   await loadComments(1)
   await loadRecommend()
@@ -961,6 +976,57 @@ onBeforeUnmount(() => {
 .center-icon-leave-to {
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.85);
+}
+/* 视频加载中的转圈（12 根辐条依次渐隐，和发来的图一样） */
+.player-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.spinner {
+  position: relative;
+  width: 48px;
+  height: 48px;
+}
+.spinner i {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 13px;
+  border-radius: 2px;
+  background: #fff;
+  opacity: 0.15;
+  transform-origin: 2px 24px;
+  animation: spinner-fade 1.2s linear infinite;
+}
+.spinner i:nth-child(1) { transform: rotate(0deg); animation-delay: -1.1s; }
+.spinner i:nth-child(2) { transform: rotate(30deg); animation-delay: -1s; }
+.spinner i:nth-child(3) { transform: rotate(60deg); animation-delay: -0.9s; }
+.spinner i:nth-child(4) { transform: rotate(90deg); animation-delay: -0.8s; }
+.spinner i:nth-child(5) { transform: rotate(120deg); animation-delay: -0.7s; }
+.spinner i:nth-child(6) { transform: rotate(150deg); animation-delay: -0.6s; }
+.spinner i:nth-child(7) { transform: rotate(180deg); animation-delay: -0.5s; }
+.spinner i:nth-child(8) { transform: rotate(210deg); animation-delay: -0.4s; }
+.spinner i:nth-child(9) { transform: rotate(240deg); animation-delay: -0.3s; }
+.spinner i:nth-child(10) { transform: rotate(270deg); animation-delay: -0.2s; }
+.spinner i:nth-child(11) { transform: rotate(300deg); animation-delay: -0.1s; }
+.spinner i:nth-child(12) { transform: rotate(330deg); animation-delay: 0s; }
+@keyframes spinner-fade {
+  0% { opacity: 1; }
+  100% { opacity: 0.15; }
+}
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 /* 自定义播放器控制条 */
 .player-controls {
