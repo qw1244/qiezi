@@ -185,6 +185,20 @@
       </div>
 
       <aside class="play-side">
+        <!-- 首页同款三个广告，放在简介（合集信息卡）上方 -->
+        <div class="play-side-ads">
+          <div class="hero-row">
+            <a class="hero-link" href="https://Y3X256.hj9919.com" target="_blank" rel="noopener" aria-label="皇家国际">
+              <img class="hero-poster-half" :src="hjImg" alt="" />
+            </a>
+            <a class="hero-link" href="http://42.51.38.194:48806?Tesla=NTY1NzU1" target="_blank" rel="noopener" aria-label="欧亚国际">
+              <img class="hero-poster-half" :src="ouImg" alt="" />
+            </a>
+          </div>
+          <a class="hero-link" href="https://98yl950.cc" target="_blank" rel="noopener" aria-label="11大电子平台">
+            <img class="hero-poster-wide" :src="dianImg" alt="" />
+          </a>
+        </div>
         <section class="series-card">
           <div class="series-card-head">
             <h2>{{ displayTitle }}</h2>
@@ -255,6 +269,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import http from '@/utils/http'
 import { useUserStore } from '@/stores/user'
+import hjImg from '@/assets/ad-banner-huangjia.gif'
+import ouImg from '@/assets/ad-banner-ouya.gif'
+import dianImg from '@/assets/ad-banner-11dian.png'
 
 const route = useRoute()
 const router = useRouter()
@@ -1377,6 +1394,54 @@ onBeforeUnmount(() => {
 .cmt-more {
   margin-top: 1rem;
   text-align: center;
+}
+/* 播放页侧边栏顶部广告（小尺寸紧凑版，与首页同款素材；宽度与简介卡对齐） */
+.play-side-ads {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+}
+.hero-row {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  .hero-link {
+    flex: 1;
+    min-width: 0;
+  }
+}
+.hero-poster-half {
+  width: 100%;
+  display: block;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  object-position: center;
+  animation: adFlash 2.2s ease-in-out infinite;
+}
+/* 细长横幅：按图片自身比例显示，不裁切 */
+.hero-poster-wide {
+  width: 100%;
+  display: block;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  animation: adFlash 2.2s ease-in-out infinite;
+}
+@keyframes adFlash {
+  0%, 100% {
+    filter: brightness(1);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), 0 0 0 rgba(255, 210, 31, 0);
+  }
+  50% {
+    filter: brightness(1.18);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), 0 0 18px rgba(255, 210, 31, 0.5);
+  }
+}
+@media (max-width: 720px) {
+  .hero-row {
+    flex-direction: column;
+  }
 }
 .play-side {
   display: flex;
