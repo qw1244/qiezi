@@ -321,7 +321,7 @@ function goJump() {
 // 筛选/分类等地方直接改 page 时，跳页输入框跟着同步
 watch(page, (v) => { jumpPage.value = v })
 /* AI短剧 板块分页（与 全部合集 同款） */
-const aiTotalPages = computed(() => Math.max(1, Math.ceil(aiTotal.value / sectionSize.value)))
+const aiTotalPages = computed(() => Math.max(1, Math.ceil(aiTotal.value / aiSectionSize.value)))
 const aiPageList = computed<(number | string)[]>(() => buildPageList(aiTotalPages.value, aiPage.value))
 const jumpAiPage = ref(1)
 function goAiPage(p: number) {
@@ -358,6 +358,12 @@ const sectionSize = computed(() => {
   if (winWidth.value <= 720) return 4
   if (winWidth.value <= 980) return 8
   return 12
+})
+// AI短剧 板块每页显示四排：电脑 6 列 = 24 个，平板 4 列 = 16 个，手机 2 列 = 8 个
+const aiSectionSize = computed(() => {
+  if (winWidth.value <= 720) return 8
+  if (winWidth.value <= 980) return 16
+  return 24
 })
 const aiPage = ref(1)
 const aiTotal = ref(0)
@@ -470,7 +476,7 @@ async function loadFeatured() {
 
 async function loadAi() {
   try {
-    const res: any = await http.get('/series/list', { params: { category: 'AI', sort: 'latest', page: aiPage.value, size: sectionSize.value } })
+    const res: any = await http.get('/series/list', { params: { category: 'AI', sort: 'latest', page: aiPage.value, size: aiSectionSize.value } })
     aiList.value = res.data.list || []
     aiTotal.value = res.data.total || 0
   } catch {
