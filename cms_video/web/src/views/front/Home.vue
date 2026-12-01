@@ -336,7 +336,6 @@ function goAiJump() {
   if (!target) return
   goAiPage(target)
 }
-watch(aiPage, (v) => { jumpAiPage.value = v })
 /* 真人视频 板块分页（与 全部合集 同款） */
 const realTotalPages = computed(() => Math.max(1, Math.ceil(realTotal.value / sectionSize.value)))
 const realPageList = computed<(number | string)[]>(() => buildPageList(realTotalPages.value, realPage.value))
@@ -353,7 +352,6 @@ function goRealJump() {
   if (!target) return
   goRealPage(target)
 }
-watch(realPage, (v) => { jumpRealPage.value = v })
 // 板块每页显示两排：电脑 6 列 = 12 个，平板 4 列 = 8 个，手机 2 列 = 4 个
 const winWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200)
 const sectionSize = computed(() => {
@@ -367,6 +365,9 @@ const realPage = ref(1)
 const realTotal = ref(0)
 const realRegions = ['全部', '日本', '国产', '欧美']
 const realRegion = ref('全部')
+// 板块页码被别处重置（如切换地区）时，跳页输入框跟着同步
+watch(aiPage, (v) => { jumpAiPage.value = v })
+watch(realPage, (v) => { jumpRealPage.value = v })
 
 function coverStyle(cover: string) {
   if (cover) {
