@@ -107,7 +107,11 @@ public class UploadServiceImpl implements UploadService {
             item.setJobId(job.getId());
             item.setFileName(file.getFileName() == null ? "" : file.getFileName());
             item.setEpNo(epNo);
-            item.setTitle(StringUtils.hasText(file.getTitle()) ? file.getTitle().trim() : ("第" + epNo + "集"));
+            // up_item.title 是 varchar(128)，源站集标题常是超长剧情简介，超长会报
+            // DataIntegrityViolationException（被统一翻译成“数据冲突”），先截断。
+            String t = StringUtils.hasText(file.getTitle()) ? file.getTitle().trim() : ("第" + epNo + "集");
+            if (t.length() > 128) t = t.substring(0, 128);
+            item.setTitle(t);
             item.setDuration(file.getDuration() == null ? 0 : file.getDuration());
             item.setStatus("pending");
             item.setErrMsg("");
