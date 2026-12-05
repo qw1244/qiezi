@@ -67,7 +67,8 @@ public class AdminServiceImpl implements AdminService {
             throw new BizException("账号已禁用");
         }
         
-        tokenStore.removeAdmin(admin.getId());
+        // 多设备同时登录: 不再先删旧令牌 (旧版 removeAdmin 会把其他设备的令牌顶掉);
+        // saveAdmin 只追加新令牌到 Set, 各设备互不影响。退出/改密码仍全设备下线。
         String token = jwtUtil.create(admin.getId(), JwtUtil.ROLE_ADMIN, cmsProps.getJwt().getAdminTtlHours());
         tokenStore.saveAdmin(admin.getId(), token);
         loginGuard.onSuccess(SCOPE, clientIp, username);

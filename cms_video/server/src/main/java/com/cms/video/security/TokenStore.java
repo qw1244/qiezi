@@ -24,11 +24,13 @@ public class TokenStore {
     }
 
     public void saveAdmin(Long adminId, String token) {
-        redis.opsForValue().set(
-                RedisKeys.adminToken(adminId),
-                token,
-                Duration.ofHours(cmsProps.getJwt().getAdminTtlHours())
-        );
+        // 多设备同时登录: 令牌存进 Set (不覆盖), 每次登录只追加一个;
+        // 退出/改密码时 removeAdmin 会删整个 Set (全设备下线)。
+        // JWT 本身 24h 过期, 拦截器先验 JWT 再查 Set, 所以 Set 里的旧令牌无害;
+        // 每次登录都续期整个 Key 的 TTL, 24h 无登录则 Key 自动过期。
+        String key = RedisKeys.adminToken(adminId);
+        redis.opsForSet().add(key, token);
+        redis.expire(key, Duration.ofHours(cmsProps.getJwt().getAdminTtlHours()));
     }
 
     public boolean matchUser(Long userId, String token) {
@@ -37,8 +39,11 @@ public class TokenStore {
     }
 
     public boolean matchAdmin(Long adminId, String token) {
-        String cached = redis.opsForValue().get(RedisKeys.adminToken(adminId));
-        return token != null && token.equals(cached);
+        if (token == null) {
+            return false;
+        }
+        Boolean member = redis.opsForSet().isMember(RedisKeys.adminToken(adminId), token);
+        return Boolean.TRUE.equals(member);
     }
 
     public void removeUser(Long userId) {
